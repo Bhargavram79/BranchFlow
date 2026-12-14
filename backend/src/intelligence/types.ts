@@ -8,6 +8,7 @@ export interface ArrivalSample {
   hour: number;
   arrivals: number;
   service?: ServiceCategory;
+  bucket?: string;
 }
 
 export interface HourForecast {

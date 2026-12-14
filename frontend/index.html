@@ -35,6 +35,21 @@
             <div><p class="eyebrow">NETWORK PULSE <span class="live-pill"><i></i> DEMO</span></p><h1>Good morning, Alex <span>✳</span></h1><p class="subhead">Here’s how your branches are performing today.</p></div>
             <div class="control-row"><label for="branch-select">BRANCH</label><select id="branch-select"><option value="central">Central Branch</option><option value="riverside">Riverside Branch</option><option value="westend">West End Branch</option></select><button id="refresh" class="refresh-button">↻ <span>Refresh</span></button></div>
           </div>
+          <section class="panel auth-panel" id="auth-panel" hidden>
+            <div class="panel-title">Sign in to BranchFlow</div>
+            <p class="panel-subtitle">Use your branch operations account to access the dashboard.</p>
+            <form id="auth-form">
+              <label for="auth-name" id="auth-name-label" hidden>Name</label>
+              <input id="auth-name" name="name" autocomplete="name" placeholder="Your name" hidden>
+              <label for="auth-email">Work email</label>
+              <input id="auth-email" name="email" type="email" autocomplete="username" required>
+              <label for="auth-password">Password</label>
+              <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+              <button class="primary-button" id="auth-submit" type="submit">Sign in</button>
+            </form>
+            <button class="text-button" id="auth-toggle" type="button">Create an account</button>
+            <p class="panel-subtitle" id="auth-message" aria-live="polite"></p>
+          </section>
           <div class="status-banner"><span class="spark">✦</span><div><strong>Today’s insight</strong><span id="insight">Loading branch intelligence…</span></div><button id="jump-actions">View suggested actions <span>→</span></button></div>
           <div class="kpi-grid">
             <article class="kpi-card"><div class="kpi-top"><span>Customers today</span><span class="kpi-icon blue">♙</span></div><div class="kpi-value" id="customers">—</div><div class="kpi-foot"><span class="trend up">↗ 8.4%</span><span>vs. last Monday</span></div><div class="mini-bars bars-blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
@@ -47,6 +62,8 @@
               <div class="panel-heading"><div><div class="panel-title">Demand forecast</div><div class="panel-subtitle">Expected customer arrivals by hour <span class="info">i</span></div></div><div class="legend"><i></i> Forecast <span class="select-static">Today⌄</span></div></div>
               <div class="chart-wrap"><div class="y-axis"><span>30</span><span>20</span><span>10</span><span>0</span></div><div class="chart-area"><div class="grid-lines"><i></i><i></i><i></i><i></i></div><svg id="forecast-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label="Forecasted customer arrivals throughout the day"></svg><div class="x-axis"><span>8 AM</span><span>10 AM</span><span>12 PM</span><span>2 PM</span><span>4 PM</span><span>6 PM</span></div></div></div>
               <div class="chart-note"><span>✦</span> <strong>Peak expected at <b id="chart-peak">—</b></strong> — consider opening an additional service position.</div>
+              <button id="ai-forecast" class="ai-button" type="button" hidden>✧ Ask local AI for next-hour estimate</button>
+              <div id="ai-result" class="ai-result" aria-live="polite" hidden></div>
             </section>
             <section class="panel action-panel" id="actions">
               <div class="panel-heading"><div><div class="panel-title">Recommended actions <span id="recommendation-badge" class="number-badge">0</span></div><div class="panel-subtitle">Explainable suggestions based on live conditions</div></div><button class="more-button" aria-label="More actions">•••</button></div>
@@ -77,6 +94,7 @@
         <div id="scenario-result" class="scenario-result" aria-live="polite"></div>
       </section>
     </div>
+    <script src="/config.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

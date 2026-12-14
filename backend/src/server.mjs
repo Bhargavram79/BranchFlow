@@ -2,6 +2,10 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
+import { createAuth } from "./auth.mjs";
+import { readBranchData } from "./data/supabase.repository.mjs";
+import { predictWithOllama } from "./ai/ollama-predictor.mjs";
 import {
   analyzeFeedback,
   analyzeQueue,
@@ -13,6 +17,10 @@ import {
 
 const root = fileURLToPath(new URL("../../frontend/", import.meta.url));
 const port = Number(process.env.PORT || 3000);
+const authContext = createAuth();
+const authHandler = authContext ? toNodeHandler(authContext.auth) : null;
+const authRequired = process.env.REQUIRE_AUTH === "true";
+const frontendOrigin = process.env.FRONTEND_ORIGIN || "";
 const branches = [
   { id: "central", name: "Central Branch", region: "Downtown", customers: 184 },
   { id: "riverside", name: "Riverside Branch", region: "North District", customers: 126 },
@@ -79,6 +87,9 @@ function dashboard(branchId = "central") {
         ? `${String(forecast.peakHours[0]).padStart(2, "0")}:00`
         : "None",
       servicesAtRisk: queueAnalysis.filter((item) => ["high", "critical"].includes(item.severity)).length,
+      appointmentsToday: Math.round(42 * scale),
+      appointmentNoShows: Math.round(3 * scale),
+      appointmentNoShowRate: 7,
     },
     forecast,
     queues: queueAnalysis,
@@ -87,18 +98,181 @@ function dashboard(branchId = "central") {
   };
 }
 
+function operationalDashboard(data) {
+  const forecast = forecastDemand(data.arrivals);
+  const queues = analyzeQueue(data.queues);
+  const recommendations = generateRecommendations(toStaffingNeeds(data.queues), data.staff);
+  const waiting = data.queues.reduce((sum, item) => sum + item.waiting, 0);
+  const averageWait = waiting
+    ? Math.round(data.queues.reduce(
+        (sum, item) => sum + item.waiting * item.averageWaitMinutes,
+        0,
+      ) / waiting)
+    : 0;
+  return {
+    generatedAt: new Date().toISOString(),
+    dataMode: "Supabase PostgreSQL",
+    branch: data.branch,
+    branches: data.branches,
+    summary: {
+      customersToday: data.visitsToday,
+      averageWaitMinutes: averageWait,
+      peakWindow: forecast.peakHours.length
+        ? `${String(forecast.peakHours[0]).padStart(2, "0")}:00`
+        : "None",
+      servicesAtRisk: queues.filter((item) => ["high", "critical"].includes(item.severity)).length,
+      appointmentsToday: data.appointments.scheduled,
+      appointmentNoShows: data.appointments.noShows,
+      appointmentNoShowRate: data.appointments.scheduled + data.appointments.noShows
+        ? Math.round(
+            (data.appointments.noShows /
+              (data.appointments.scheduled + data.appointments.noShows)) *
+              100,
+          )
+        : 0,
+    },
+    forecast,
+    queues,
+    recommendations,
+    feedback: analyzeFeedback(data.feedback),
+  };
+}
+
+async function getDashboard(branchId) {
+  if (authContext && process.env.DATA_MODE !== "synthetic") {
+    const data = await readBranchData(authContext.pool, branchId);
+    return data ? operationalDashboard(data) : null;
+  }
+  return dashboard(branchId);
+}
+
 function send(response, status, body, contentType = "application/json; charset=utf-8") {
   response.writeHead(status, { "content-type": contentType, "cache-control": "no-store" });
   response.end(contentType.startsWith("application/json") ? JSON.stringify(body) : body);
 }
 
+function addCors(request, response) {
+  const origin = request.headers.origin;
+  if (!origin || !frontendOrigin) return true;
+  if (origin !== frontendOrigin) return false;
+  response.setHeader("Access-Control-Allow-Origin", frontendOrigin);
+  response.setHeader("Access-Control-Allow-Credentials", "true");
+  response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  response.setHeader("Vary", "Origin");
+  return true;
+}
+
+async function authorize(request, response) {
+  if (!authRequired) return true;
+  if (!authContext) {
+    send(response, 503, { error: "Authentication is required but is not configured." });
+    return false;
+  }
+  try {
+    const session = await authContext.auth.api.getSession({
+      headers: fromNodeHeaders(request.headers),
+    });
+    if (!session) {
+      send(response, 401, { error: "Sign in to access branch operations." });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Authentication session lookup failed:", error);
+    send(response, 503, { error: "Unable to verify the current session." });
+    return false;
+  }
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
+  if (!addCors(request, response)) {
+    send(response, 403, { error: "Origin is not allowed." });
+    return;
+  }
+  if (request.method === "OPTIONS") {
+    response.writeHead(204);
+    response.end();
+    return;
+  }
+  if (url.pathname === "/healthz" && request.method === "GET") {
+    send(response, 200, { status: "ok" });
+    return;
+  }
+  if (url.pathname.startsWith("/api/auth/")) {
+    if (authHandler) return authHandler(request, response);
+    send(response, 503, { error: "Authentication is not configured." });
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/config") {
+    send(response, 200, {
+      authRequired,
+      authAvailable: Boolean(authContext),
+      aiEnabled: process.env.AI_ENABLED === "true",
+    });
+    return;
+  }
   if (request.method === "GET" && url.pathname === "/api/dashboard") {
-    send(response, 200, dashboard(url.searchParams.get("branch")));
+    if (!(await authorize(request, response))) return;
+    try {
+      const branchId = url.searchParams.get("branch") || "central";
+      const result = await getDashboard(branchId);
+      if (!result) {
+        send(response, 404, { error: "Branch not found." });
+        return;
+      }
+      send(response, 200, result);
+    } catch (error) {
+      console.error("Failed to load branch dashboard:", error);
+      send(response, 500, { error: "Unable to load branch data. Check database schema and connection." });
+    }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/api/ai/forecast") {
+    if (!(await authorize(request, response))) return;
+    if (process.env.AI_ENABLED !== "true") {
+      send(response, 503, { error: "AI predictions are disabled. Configure AI_ENABLED=true." });
+      return;
+    }
+    try {
+      const branchId = url.searchParams.get("branch") || "central";
+      const data = await getDashboard(branchId);
+      if (!data) {
+        send(response, 404, { error: "Branch not found." });
+        return;
+      }
+      const hour = (new Date().getHours() + 1) % 24;
+      const input = {
+        hourly: data.forecast.hourly,
+        queues: data.queues.map((item) => ({
+          service: item.service,
+          waiting: item.waiting,
+          averageWaitMinutes: item.averageWaitMinutes,
+          staffCount: item.staffCount,
+        })),
+        appointments: {
+          scheduledToday: data.summary.appointmentsToday,
+          noShowsToday: data.summary.appointmentNoShows,
+        },
+        targetHour: hour,
+      };
+      const prediction = await predictWithOllama({
+        input,
+        baseUrl: process.env.AI_BASE_URL || "http://127.0.0.1:11434",
+        model: process.env.AI_MODEL || "qwen2.5:3b",
+      });
+      send(response, 200, { ...prediction, targetHour: hour });
+    } catch (error) {
+      console.error("Ollama prediction request failed:", error);
+      send(response, 502, {
+        error: "Local AI prediction service unavailable or returned invalid output. Check AI_BASE_URL and model.",
+      });
+    }
     return;
   }
   if (request.method === "POST" && url.pathname === "/api/simulate") {
+    if (!(await authorize(request, response))) return;
     let raw = "";
     for await (const chunk of request) raw += chunk;
     try {

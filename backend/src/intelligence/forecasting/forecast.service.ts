@@ -22,9 +22,19 @@ export function forecastDemand(samples: ArrivalSample[]): DemandForecast {
       sample.arrivals >= 0,
   );
   const hourly: HourForecast[] = Array.from({ length: 24 }, (_, hour) => {
-    const values = valid
-      .filter((sample) => sample.hour === hour)
-      .map((sample) => sample.arrivals);
+    const samplesAtHour = valid.filter((sample) => sample.hour === hour);
+    const bucketTotals = new Map<string, number>();
+    for (const sample of samplesAtHour) {
+      if (sample.bucket) {
+        bucketTotals.set(
+          sample.bucket,
+          (bucketTotals.get(sample.bucket) ?? 0) + sample.arrivals,
+        );
+      }
+    }
+    const values = bucketTotals.size
+      ? [...bucketTotals.values()]
+      : samplesAtHour.map((sample) => sample.arrivals);
     return {
       hour,
       expectedArrivals: values.length

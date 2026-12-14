@@ -19,6 +19,18 @@ test("forecast averages samples by hour and ignores invalid rows", () => {
   assert.equal(result.byService.Loans, 15);
 });
 
+test("forecast aggregates service rows within a day before hourly averaging", () => {
+  const result = forecastDemand([
+    { hour: 10, arrivals: 6, service: "Teller", bucket: "day-1" },
+    { hour: 10, arrivals: 4, service: "Loans", bucket: "day-1" },
+    { hour: 10, arrivals: 8, service: "Teller", bucket: "day-2" },
+    { hour: 10, arrivals: 2, service: "Loans", bucket: "day-2" },
+  ]);
+  assert.equal(result.hourly[10].expectedArrivals, 10);
+  assert.equal(result.byService.Teller, 7);
+  assert.equal(result.byService.Loans, 3);
+});
+
 test("empty forecasts and invalid queues are handled deterministically", () => {
   assert.deepEqual(forecastDemand([]).peakHours, []);
   assert.deepEqual(analyzeQueue([
