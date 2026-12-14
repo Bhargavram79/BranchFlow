@@ -1,0 +1,4 @@
+window.BRANCHFLOW_CONFIG = window.BRANCHFLOW_CONFIG || {
+  API_BASE_URL: "",
+  GA_MEASUREMENT_ID: "",
+};

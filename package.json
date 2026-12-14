@@ -1,0 +1,23 @@
+{
+  "name": "branchflow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && node backend/src/server.mjs",
+    "serve": "node backend/src/server.mjs",
+    "deploy:frontend": "npx wrangler deploy",
+    "auth:migrate": "npx auth@latest migrate --config backend/src/auth.config.mjs",
+    "ai:pull-model": "ollama pull qwen2.5:3b",
+    "test": "npm run build && node --test backend/test/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "wrangler": "^4.60.0"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.30",
+    "pg": "^8.23.1"
+  }
+}

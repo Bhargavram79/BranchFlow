@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>BranchFlow | Operations intelligence</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="BranchFlow home"><span class="brand-mark">B</span><span>branch<span class="brand-light">flow</span></span></a>
+        <div class="side-label">WORKSPACE</div>
+        <nav>
+          <a class="nav-item active" href="#overview"><span>◫</span> Overview</a>
+          <a class="nav-item" href="#forecast"><span>⌁</span> Demand forecast</a>
+          <a class="nav-item" href="#queues"><span>≋</span> Queue monitor</a>
+          <a class="nav-item" href="#actions"><span>✳</span> Smart actions <b id="action-count" class="nav-count">0</b></a>
+          <a class="nav-item" href="#experience"><span>♡</span> Experience</a>
+        </nav>
+        <div class="side-foot"><div class="live-dot"></div><div><strong>Branch network</strong><small>Systems operational</small></div></div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="crumb">Operations <span>/</span> <strong>Branch intelligence</strong></div>
+          <div class="top-actions">
+            <span class="today" id="today-date"></span>
+            <button class="icon-button" aria-label="Notifications">♧<i></i></button>
+            <div class="avatar">AM</div>
+          </div>
+        </header>
+        <section class="content" id="overview">
+          <div class="welcome-row">
+            <div><p class="eyebrow">NETWORK PULSE <span class="live-pill"><i></i> DEMO</span></p><h1>Good morning, Alex <span>✳</span></h1><p class="subhead">Here’s how your branches are performing today.</p></div>
+            <div class="control-row"><label for="branch-select">BRANCH</label><select id="branch-select"><option value="central">Central Branch</option><option value="riverside">Riverside Branch</option><option value="westend">West End Branch</option></select><button id="refresh" class="refresh-button">↻ <span>Refresh</span></button></div>
+          </div>
+          <section class="panel auth-panel" id="auth-panel" hidden>
+            <div class="panel-title">Sign in to BranchFlow</div>
+            <p class="panel-subtitle">Use your branch operations account to access the dashboard.</p>
+            <form id="auth-form">
+              <label for="auth-name" id="auth-name-label" hidden>Name</label>
+              <input id="auth-name" name="name" autocomplete="name" placeholder="Your name" hidden>
+              <label for="auth-email">Work email</label>
+              <input id="auth-email" name="email" type="email" autocomplete="username" required>
+              <label for="auth-password">Password</label>
+              <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+              <button class="primary-button" id="auth-submit" type="submit">Sign in</button>
+            </form>
+            <button class="text-button" id="auth-toggle" type="button">Create an account</button>
+            <p class="panel-subtitle" id="auth-message" aria-live="polite"></p>
+          </section>
+          <div class="status-banner"><span class="spark">✦</span><div><strong>Today’s insight</strong><span id="insight">Loading branch intelligence…</span></div><button id="jump-actions">View suggested actions <span>→</span></button></div>
+          <div class="kpi-grid">
+            <article class="kpi-card"><div class="kpi-top"><span>Customers today</span><span class="kpi-icon blue">♙</span></div><div class="kpi-value" id="customers">—</div><div class="kpi-foot"><span class="trend up">↗ 8.4%</span><span>vs. last Monday</span></div><div class="mini-bars bars-blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="kpi-card"><div class="kpi-top"><span>Average wait time</span><span class="kpi-icon amber">◷</span></div><div class="kpi-value"><span id="wait">—</span><small>min</small></div><div class="kpi-foot"><span class="trend down">↓ 3.2 min</span><span>vs. last week</span></div><div class="mini-bars bars-amber"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="kpi-card"><div class="kpi-top"><span>Peak arrival window</span><span class="kpi-icon purple">⌁</span></div><div class="kpi-value" id="peak">—</div><div class="kpi-foot"><span class="plain-tag">Forecasted</span><span>based on 14-day pattern</span></div><div class="mini-bars bars-purple"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="kpi-card"><div class="kpi-top"><span>Services at risk</span><span class="kpi-icon red">⌁</span></div><div class="kpi-value"><span id="at-risk">—</span><small> services</small></div><div class="kpi-foot"><span class="risk-tag"><i></i> Needs attention</span><span>of 4 monitored</span></div><div class="mini-bars bars-red"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel forecast-panel" id="forecast">
+              <div class="panel-heading"><div><div class="panel-title">Demand forecast</div><div class="panel-subtitle">Expected customer arrivals by hour <span class="info">i</span></div></div><div class="legend"><i></i> Forecast <span class="select-static">Today⌄</span></div></div>
+              <div class="chart-wrap"><div class="y-axis"><span>30</span><span>20</span><span>10</span><span>0</span></div><div class="chart-area"><div class="grid-lines"><i></i><i></i><i></i><i></i></div><svg id="forecast-chart" viewBox="0 0 720 190" preserveAspectRatio="none" role="img" aria-label="Forecasted customer arrivals throughout the day"></svg><div class="x-axis"><span>8 AM</span><span>10 AM</span><span>12 PM</span><span>2 PM</span><span>4 PM</span><span>6 PM</span></div></div></div>
+              <div class="chart-note"><span>✦</span> <strong>Peak expected at <b id="chart-peak">—</b></strong> — consider opening an additional service position.</div>
+              <button id="ai-forecast" class="ai-button" type="button" hidden>✧ Ask local AI for next-hour estimate</button>
+              <div id="ai-result" class="ai-result" aria-live="polite" hidden></div>
+            </section>
+            <section class="panel action-panel" id="actions">
+              <div class="panel-heading"><div><div class="panel-title">Recommended actions <span id="recommendation-badge" class="number-badge">0</span></div><div class="panel-subtitle">Explainable suggestions based on live conditions</div></div><button class="more-button" aria-label="More actions">•••</button></div>
+              <div id="recommendations" class="recommendations"></div>
+              <button class="all-actions" id="simulate-open">Run staffing what-if <span>→</span></button>
+            </section>
+          </div>
+          <section class="panel queue-panel" id="queues">
+            <div class="panel-heading"><div><div class="panel-title">Service queue monitor</div><div class="panel-subtitle">Current pressure by service area</div></div><button class="text-button" id="queue-refresh">View all services <span>→</span></button></div>
+            <div class="table-wrap"><table><thead><tr><th>SERVICE</th><th>CUSTOMERS WAITING</th><th>AVG. WAIT</th><th>LOAD INDICATOR</th><th>STATUS</th><th></th></tr></thead><tbody id="queue-rows"></tbody></table></div>
+          </section>
+          <section class="panel experience-panel" id="experience">
+            <div><div class="panel-title">Customer experience pulse</div><div class="panel-subtitle">Themes from recent synthetic feedback</div></div>
+            <div class="experience-content"><div class="sentiment"><span class="sentiment-score" id="sentiment-score">—</span><span class="sentiment-label"><i></i> <span id="sentiment-label">Analyzing</span></span></div><div class="feedback-tags" id="feedback-topics"></div><div class="feedback-note">Rule-based themes from anonymized sample comments. No customer data is stored.</div></div>
+          </section>
+          <footer>BranchFlow Intelligence <span>•</span> Synthetic demonstration data <span>•</span> Decision support only</footer>
+        </section>
+      </main>
+    </div>
+    <div class="modal-backdrop" id="scenario-modal" hidden>
+      <section class="scenario-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+        <p class="eyebrow">SCENARIO PLANNER</p><h2 id="modal-title">What if you add staff?</h2>
+        <p class="subhead">Estimate the effect of a staffing change. This is a planning estimate, not a guaranteed outcome.</p>
+        <label for="scenario-service">Service area</label><select id="scenario-service"></select>
+        <label for="scenario-staff">Proposed staff count <output id="staff-value">2</output></label><input id="scenario-staff" type="range" min="1" max="8" value="2">
+        <button class="primary-button" id="run-scenario">Calculate scenario</button>
+        <div id="scenario-result" class="scenario-result" aria-live="polite"></div>
+      </section>
+    </div>
+    <script src="/config.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
